@@ -1,0 +1,9 @@
+node_modules/
+.env
+*.zip
+.env.*
+!.env.example
+backend/uploads/
+dist/
+.vercel/
+*.log
