@@ -30,6 +30,7 @@ const GovAdminDashboard = () => {
   });
   const [formError, setFormError] = useState('');
   const [query, setQuery] = useState('');
+  const [order, setOrder] = useState('default');
 
   const [editingMinistryId, setEditingMinistryId] = useState(null);
   const [editMinistry, setEditMinistry] = useState({
@@ -210,6 +211,16 @@ const GovAdminDashboard = () => {
     <button className="control mx-auto mt-4" disabled={refreshing} onClick={fetchData}>Retry</button></div>;
   const filteredMinistries = ministries.filter(m =>
     [m.name, m.adminId?.name, m.adminId?.email].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  if (order === 'name') filteredMinistries.sort((a, b) => a.name.localeCompare(b.name));
+  if (order === 'budget') filteredMinistries.sort((a, b) => (b.totalBudget || 0) - (a.totalBudget || 0));
+  if (order === 'unassigned') filteredMinistries.sort((a, b) => Number(!!a.adminId) - Number(!!b.adminId));
+
+  function changeView(event, next) {
+    const switcher = event.currentTarget.closest('.ga-switcher');
+    const pinned = switcher.getBoundingClientRect().top <= 1;
+    setPerformanceView(next);
+    if (pinned) requestAnimationFrame(() => switcher.parentElement.scrollIntoView({ block: 'start' }));
+  }
   return (
     <div className="gov-admin">
       <header className="ga-heading">
@@ -305,17 +316,31 @@ const GovAdminDashboard = () => {
       )}
 
       <AdminOverview analytics={analytics} ministries={ministries}/>
-      <div className="ga-toolbar">
-        <div className="ga-tabs">
-          <button aria-pressed={!performanceView} onClick={() => setPerformanceView(false)}><Building2 size={17}/>Ministries <span>{ministries.length}</span></button>
-          <button aria-pressed={performanceView} onClick={() => setPerformanceView(true)}><ChartNoAxesCombined size={18}/>Performance</button>
+      <div className="ga-workspace">
+        <div className="ga-switcher">
+          <div className="ga-tabs" role="group" aria-label="Ministry workspace">
+            <button aria-pressed={!performanceView} onClick={event => changeView(event, false)}>
+              <Building2 size={20}/>Ministries <span>{ministries.length}</span>
+            </button>
+            <button aria-pressed={performanceView} onClick={event => changeView(event, true)}>
+              <ChartNoAxesCombined size={20}/>Performance
+            </button>
+          </div>
         </div>
-        {!performanceView && <label className="ga-search"><Search size={17}/>
-          <input type="search" aria-label="Search ministries and administrators" placeholder="Search ministries or admins" value={query} onChange={e => setQuery(e.target.value)}/>
-        </label>}
-      </div>
       {performanceView ? <Performance rows={analytics.performance}/> :
         <section className="panel ga-directory" aria-label="Manage ministries">
+          <header className="ga-toolbar">
+            <h2>Ministry directory</h2>
+            <label className="ga-search"><Search size={17}/>
+              <input type="search" aria-label="Search ministries and administrators" placeholder="Search ministries or admins" value={query} onChange={e => setQuery(e.target.value)}/>
+            </label>
+            <select className="control" aria-label="Sort ministries" value={order} onChange={e => setOrder(e.target.value)}>
+              <option value="default">Default order</option>
+              <option value="name">Name A–Z</option>
+              <option value="budget">Highest budget</option>
+              <option value="unassigned">Unassigned first</option>
+            </select>
+          </header>
           <div className="ga-row ga-columns" aria-hidden="true">
             <span>Ministry</span><span>Administrator</span><span>Allocated budget</span><span>Actions</span>
           </div>
@@ -388,14 +413,16 @@ const GovAdminDashboard = () => {
                                                 onClick={() => openMinistryRecords(ministry)}
                                                 className="p-2 rounded-md text-gray-500 hover:bg-gray-100"
                                                 title="View ministry records"
+                                                aria-label={`View records for ${ministry.name}`}
                                             >
-                                                <FileText className="h-4 w-4" />
+                                                <FileText className="h-4 w-4" /> Records
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => handleStartEdit(ministry)}
                                                 className="p-2 rounded-md text-gray-500 hover:bg-gray-100"
                                                 title="Edit ministry"
+                                                aria-label={`Edit ${ministry.name}`}
                                             >
                                                 <Pencil className="h-4 w-4" />
                                             </button>
@@ -404,6 +431,7 @@ const GovAdminDashboard = () => {
                                                 onClick={() => handleDeleteMinistry(ministry._id)}
                                                 className="p-2 rounded-md text-red-500 hover:bg-red-50"
                                                 title="Delete ministry"
+                                                aria-label={`Delete ${ministry.name}`}
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </button>
@@ -415,6 +443,7 @@ const GovAdminDashboard = () => {
                 })}
           {!ministries.length && !query && <p className="p-8 text-center text-slate-500">Add your first ministry to begin managing records.</p>}
         </section>}
+      </div>
       {ministryModalOpen && selectedMinistry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-white rounded-xl w-full max-w-3xl shadow-xl overflow-hidden">

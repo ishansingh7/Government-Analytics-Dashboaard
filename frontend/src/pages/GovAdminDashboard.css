@@ -49,16 +49,35 @@
 .ga-status {padding:14px 0;font-size:13px;color:#516482}
 .ga-status+.ga-status {border-top:1px solid var(--rule)}
 .ga-status b {margin-left:auto;font-size:15px}
-.ga-toolbar {margin-top:7px}
-.ga-tabs {gap:4px;border-radius:11px;padding:4px;background:#e8eef8}
-.ga-tabs button {padding:9px 15px;color:#52647e;gap:7px;font-size:14px;font-weight:720;border-radius:8px;min-height:39px}
-.ga-tabs button[aria-pressed=true] {color:#165bd4;background:white;box-shadow:0 2px 5px #152f6414}
-.ga-tabs span {font-size:11px;border-radius:20px;padding:1px 7px;background:#ebf2ff}
-.ga-search {height:43px;width:310px;padding:0 14px;color:var(--muted)}
+.ga-workspace {min-width:0;margin-top:-6px}
+.ga-switcher {
+  display:flex;align-items:center;justify-content:center;gap:24px;
+  position:sticky;top:0;z-index:10;padding:12px 0 18px;
+  background:linear-gradient(#f5f8fc 86%,transparent);
+}
+.ga-switcher::before,.ga-switcher::after {content:'';flex:1;height:1px;background:#d6e1ef}
+.ga-tabs {
+  display:grid;grid-template-columns:1fr 1fr;gap:5px;width:min(100%,460px);
+  padding:5px;border:1px solid #d6e2f1;border-radius:16px;
+  background:white;box-shadow:0 4px 12px #113d8010;
+}
+.ga-tabs button {
+  padding:10px 8px;justify-content:center;gap:9px;min-height:48px;
+  color:#42597b;font-size:16px;font-weight:760;border-radius:11px;
+}
+.ga-tabs button:hover {background:#eff5ff;color:#144dae}
+.ga-tabs button[aria-pressed=true] {color:white;background:#195bd8;box-shadow:0 3px 7px #1647af30}
+.ga-tabs span {font-size:12px;border-radius:20px;padding:1px 8px;background:#eaf1ff}
+.ga-tabs button[aria-pressed=true] span {background:#ffffff30}
+.ga-workspace :is(input,button,select,textarea) {scroll-margin-top:96px}
+.ga-toolbar {padding:18px 23px;border-bottom:1px solid var(--rule)}
+.ga-toolbar h2 {font-size:19px;font-weight:800;margin-right:auto}
+.ga-toolbar select {height:41px}
+.ga-search {height:41px;width:300px;padding:0 14px;color:var(--muted)}
 .ga-search input {flex:1;min-width:0;font-size:13px;font-weight:560;color:#253b5b;outline:none}
 .ga-search:focus-within {border-color:#316df0;box-shadow:0 0 0 3px #316df018}
-.ga-directory {overflow:hidden;margin-top:-5px}
-.ga-row {display:grid;align-items:center;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,.8fr) 125px;gap:22px;padding:17px 23px;font-size:14px}
+.ga-directory {overflow:hidden}
+.ga-row {display:grid;align-items:center;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,.8fr) 192px;gap:22px;padding:17px 23px;font-size:14px}
 .ga-columns {background:#f9fbfe;text-transform:uppercase;font-size:11px;font-weight:790;letter-spacing:.08em;color:#586c89;padding-block:14px}
 .ga-columns span:last-child {text-align:right;padding-right:8px}
 .ga-entry {border-top:1px solid var(--rule)}
@@ -71,7 +90,7 @@
 .ga-owner span {background:#fff4de;color:#925108;padding:4px 10px;border-radius:20px;font-size:12px}
 .ga-money small {display:none}
 .ga-entry .ga-actions {justify-content:flex-end;gap:6px}
-.ga-entry button[title] {border:1px solid var(--rule);background:white;border-radius:8px}
+.ga-entry button[title] {border:1px solid var(--rule);background:white;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:38px;height:38px;font-size:13px;font-weight:740}
 .ga-entry button[title]:hover {border-color:currentColor}
 .ga-entry button[title]:first-child {color:#155bce;background:#eff5ff;border-color:#dfebff}
 @media(max-width:1050px) {
@@ -87,7 +106,7 @@
   .ga-distribution {min-height:0;grid-template-columns:1fr 1.25fr;gap:6%}
   .ga-ring {max-width:158px}
   .ga-columns {display:none}
-  .ga-entry:nth-child(2) {border:0}
+  .ga-columns + .ga-entry {border:0}
   .ga-entry .ga-row {grid-template-columns:minmax(0,1fr) auto;gap:15px;padding:16px}
   .ga-owner {grid-column:1/-1}
   .ga-name {grid-column:1/-1}
@@ -99,8 +118,19 @@
   .ga-actions .action {padding-inline:15px}
   .ga-heading .ga-actions {width:100%}
   .ga-heading .action {flex:1}
-  .ga-tabs,.ga-search {width:100%}
-  .ga-tabs button {flex:1;justify-content:center;padding-inline:5px;font-size:13px}
+  .ga-switcher {padding:10px 0 14px;gap:0}
+  .ga-switcher::before,.ga-switcher::after {display:none}
+  .ga-tabs button {gap:6px;padding-inline:3px;font-size:14px;min-height:44px}
+  .ga-tabs svg {width:17px}
+  .ga-tabs span {padding:1px 6px}
+  .ga-toolbar {display:grid;grid-template-columns:1fr auto;padding:15px}
+  .ga-toolbar h2 {font-size:17px}
+  .ga-toolbar select {font-size:12px;padding:0 5px;max-width:130px}
+  .ga-search {width:100%;grid-column:1/-1;grid-row:2}
+  .ga-entry .ga-actions {justify-content:flex-start;grid-column:1/-1}
+  .ga-entry button[title] {min-width:44px;height:44px}
+  .ga-entry button[title]:first-child {flex:1}
+  .ga-money {grid-column:1/-1}
   .ga-stats article {padding:14px}
   .ga-stats article>div {align-items:flex-start;flex-direction:column;line-height:1.35}
   .ga-stats strong {font-size:26px;margin:8px 0 3px}
