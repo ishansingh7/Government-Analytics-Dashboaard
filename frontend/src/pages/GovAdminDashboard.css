@@ -93,6 +93,11 @@
 .ga-entry button[title] {border:1px solid var(--rule);background:white;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:38px;height:38px;font-size:13px;font-weight:740}
 .ga-entry button[title]:hover {border-color:currentColor}
 .ga-entry button[title]:first-child {color:#155bce;background:#eff5ff;border-color:#dfebff}
+.ga-entry button.ga-budget-download[title] {color:#00684d;background:#ebfaf4;border-color:#b9e7d7;padding-inline:9px}
+.ga-entry button.ga-budget-download[title]:hover {border-color:currentColor}
+@media(min-width:901px) {
+  .ga-directory:has(.ga-budget-download) .ga-row {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,.8fr) 276px}
+}
 @media(max-width:1050px) {
   .ga-stats,.ga-charts {gap:12px}
   .ga-stats article,.ga-charts section {padding:16px}
@@ -127,7 +132,7 @@
   .ga-toolbar h2 {font-size:17px}
   .ga-toolbar select {font-size:12px;padding:0 5px;max-width:130px}
   .ga-search {width:100%;grid-column:1/-1;grid-row:2}
-  .ga-entry .ga-actions {justify-content:flex-start;grid-column:1/-1}
+  .ga-entry .ga-actions {justify-content:flex-start;grid-column:1/-1;flex-wrap:wrap}
   .ga-entry button[title] {min-width:44px;height:44px}
   .ga-entry button[title]:first-child {flex:1}
   .ga-money {grid-column:1/-1}

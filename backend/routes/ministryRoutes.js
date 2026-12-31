@@ -8,6 +8,7 @@ router.route('/')
   .post(protect, authorize('super_admin'), createMinistry);
 
 router.post('/:id/analysis', protect, authorize('ministry_admin', 'gov_admin', 'super_admin'), require('../ministryAI').ministryReview);
+router.get('/:id/budget.xlsx', protect, authorize('super_admin'), require('../budgetWorkbook').downloadBudget);
 
 router.route('/:id')
   .get(getMinistryById)

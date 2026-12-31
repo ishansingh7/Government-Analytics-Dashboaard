@@ -5,9 +5,45 @@ import { AuthContext } from '../context/AuthContext';
 import Performance from '../components/Performance';
 import { autoTable } from 'jspdf-autotable';
 import jsPDF from 'jspdf';
-import { FileText, Building2, Plus, Pencil, Trash2, Download, Search, ChartNoAxesCombined, ShieldCheck, X, RefreshCw } from 'lucide-react';
+import { FileText, FileSpreadsheet, Building2, Plus, Pencil, Trash2, Download, Search, ChartNoAxesCombined, ShieldCheck, X, RefreshCw } from 'lucide-react';
 import AdminOverview from '../components/AdminOverview';
 import './GovAdminDashboard.css';
+
+function BudgetDownload({ ministry, compact = false }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function download() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const { data } = await api.get('/ministries/' + ministry._id + '/budget.xlsx', { responseType: 'blob' });
+      if (!data.size || !data.type.includes('spreadsheetml')) throw new Error('Invalid Excel response');
+      const name = ministry.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').slice(0, 80);
+      const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(data);
+      link.download = 'Budget-' + name + '-' + day + '.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <div>
+    <button type="button" title="Download budget utilization in Excel"
+      aria-label={'Download Excel budget for ' + ministry.name} disabled={busy}
+      className="ga-budget-download inline-flex items-center gap-2 rounded-md bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+      onClick={download}>
+      {busy ? <RefreshCw size={16} className="animate-spin"/> : <FileSpreadsheet size={16}/>}
+      {compact ? 'Excel' : 'Budget Excel'}
+    </button>
+    {failed && <div role="alert" className="mt-1 text-xs text-red-700">Failed. Retry.</div>}
+  </div>;
+}
 
 const GovAdminDashboard = () => {
   const { user } = useContext(AuthContext);
@@ -418,6 +454,7 @@ const GovAdminDashboard = () => {
                                             >
                                                 <FileText className="h-4 w-4" /> Records
                                             </button>
+                                            {superAdmin && <BudgetDownload ministry={ministry} compact/>}
                                             <button
                                                 type="button"
                                                 onClick={() => handleStartEdit(ministry)}
@@ -468,12 +505,15 @@ const GovAdminDashboard = () => {
                   <div className="text-sm text-gray-600">Budget: ₹{(selectedMinistry.totalBudget || 0).toLocaleString()}</div>
                   <div className="text-sm text-gray-600">Spent: ₹{(selectedMinistry.spentBudget || 0).toLocaleString()}</div>
                 </div>
+                <div className="flex flex-wrap gap-2">
+                {superAdmin && <BudgetDownload ministry={selectedMinistry}/>}
                 <button
                   disabled={!!recordStatus} onClick={() => exportMinistryToPDF(selectedMinistry, ministryComplaints)}
                   className="inline-flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-700 transition text-sm"
                 >
                   <Download className="h-4 w-4" /> Export PDF
                 </button>
+                </div>
               </div>
 
               <div className="overflow-x-auto">
