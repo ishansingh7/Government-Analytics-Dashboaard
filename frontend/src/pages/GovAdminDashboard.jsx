@@ -5,7 +5,9 @@ import { AuthContext } from '../context/AuthContext';
 import Performance from '../components/Performance';
 import { autoTable } from 'jspdf-autotable';
 import jsPDF from 'jspdf';
-import { FileText, CheckCircle, Clock, Building2, Plus, Users, Pencil, Trash2, Download } from 'lucide-react';
+import { FileText, Building2, Plus, Pencil, Trash2, Download, Search, ChartNoAxesCombined, ShieldCheck, X, RefreshCw } from 'lucide-react';
+import AdminOverview from '../components/AdminOverview';
+import './GovAdminDashboard.css';
 
 const GovAdminDashboard = () => {
   const { user } = useContext(AuthContext);
@@ -38,18 +40,22 @@ const GovAdminDashboard = () => {
   const [actionError, setActionError] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
 
+  const [performanceView, setPerformanceView] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const fetchData = async () => {
+    setRefreshing(true);
     try {
       const [analyticsRes, ministriesRes] = await Promise.all([
         api.get('/analytics'),
         api.get('/ministries')
       ]);
-      setAnalytics(analyticsRes.data);
+      setFailed(false); setAnalytics(analyticsRes.data);
       setMinistries(ministriesRes.data);
     } catch (error) {
-      console.error('Error fetching admin data', error);
+      setFailed(true); console.error('Error fetching admin data', error);
     } finally {
-      setLoading(false);
+      setLoading(false); setRefreshing(false);
     }
   };
 
@@ -81,7 +87,7 @@ const GovAdminDashboard = () => {
       
       setActionSuccess('Ministry added successfully!');
       setNewMinistry({ name: '', description: '', totalBudget: 0, adminEmail: '', adminName: '', adminPassword: '' });
-      setShowAddForm(false);
+      setShowAddForm(false); setPerformanceView(false);
       fetchData(); // Refresh lists
     } catch (error) {
       console.error('Add ministry error', error);
@@ -200,26 +206,30 @@ const GovAdminDashboard = () => {
   };
 
   if (loading) return <div className="text-center py-20">Loading Super Admin Dashboard...</div>;
-  if (!analytics) return <div className="text-center py-20 text-red-500">Failed to load data.</div>;
-
+  if (!analytics) return <div className="panel p-8 text-center" role="alert">Unable to load the dashboard.
+    <button className="control mx-auto mt-4" disabled={refreshing} onClick={fetchData}>Retry</button></div>;
   const filteredMinistries = ministries.filter(m =>
     [m.name, m.adminId?.name, m.adminId?.email].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="gov-admin">
+      <header className="ga-heading">
         <div>
-            <p className="text-sm text-gray-500">Welcome, {user?.name}</p>
-            <h1 className="text-3xl font-bold text-gray-900">Government administration</h1>
-            <p className="text-gray-500">System-wide overview and ministry management.</p>
+          <div className="ga-eyebrow"><ShieldCheck size={16}/>{user?.role === 'super_admin' ? 'Super admin' : 'Government admin'}</div>
+          <h1>Government administration</h1>
+          <p>System-wide overview and ministry management.</p>
         </div>
-        <button 
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg font-medium shadow hover:bg-blue-700 transition"
-        >
-            <Plus className="h-5 w-5" /> Add Ministry
-        </button>
-      </div>
-
+        <div className="ga-actions">
+          <button className="control" onClick={fetchData} disabled={refreshing} aria-label="Refresh dashboard" title="Refresh dashboard">
+            <RefreshCw size={17} className={refreshing ? 'animate-spin' : ''}/>
+          </button>
+          <button className="action" aria-expanded={showAddForm} onClick={() => {setShowAddForm(!showAddForm); setFormError('');}}>
+            {showAddForm ? <><X size={18}/>Close form</> : <><Plus size={19}/>Add ministry</>}
+          </button>
+        </div>
+      </header>
+      {failed && <p role="alert" className="text-red-700">Refresh failed. Showing the last available data.</p>}
+      {actionError && <p role="alert" className="bg-red-50 text-red-700 p-3 rounded">{actionError}</p>}
+      {actionSuccess && <p role="status" className="bg-green-50 text-green-700 p-3 rounded">{actionSuccess}</p>}
       {showAddForm && (
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <h2 className="text-xl font-bold text-gray-900 mb-4">Register New Ministry</h2>
@@ -294,87 +304,28 @@ const GovAdminDashboard = () => {
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center">
-          <div className="p-3 rounded-full bg-blue-50 mr-4">
-            <FileText className="h-8 w-8 text-blue-600" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">Total Grievances</p>
-            <p className="text-2xl font-bold text-gray-900">{analytics.overall.totalComplaints}</p>
-          </div>
+      <AdminOverview analytics={analytics} ministries={ministries}/>
+      <div className="ga-toolbar">
+        <div className="ga-tabs">
+          <button aria-pressed={!performanceView} onClick={() => setPerformanceView(false)}><Building2 size={17}/>Ministries <span>{ministries.length}</span></button>
+          <button aria-pressed={performanceView} onClick={() => setPerformanceView(true)}><ChartNoAxesCombined size={18}/>Performance</button>
         </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center">
-          <div className="p-3 rounded-full bg-green-50 mr-4">
-            <CheckCircle className="h-8 w-8 text-green-600" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">Resolved</p>
-            <p className="text-2xl font-bold text-gray-900">{analytics.overall.resolvedComplaints}</p>
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center">
-           <div className="p-3 rounded-full bg-yellow-50 mr-4">
-            <Clock className="h-8 w-8 text-yellow-600" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">Pending</p>
-            <p className="text-2xl font-bold text-gray-900">{analytics.overall.pendingComplaints}</p>
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center">
-          <div className="p-3 rounded-full bg-indigo-50 mr-4">
-            <Clock className="h-8 w-8 text-indigo-600" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">Avg Resolution (hrs)</p>
-            <p className="text-2xl font-bold text-gray-900">{analytics.overall.avgResolutionTimeHours ?? '-'}{analytics.overall.avgResolutionTimeHours ? '' : ''}</p>
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center">
-          <div className="p-3 rounded-full bg-purple-50 mr-4">
-            <Building2 className="h-8 w-8 text-purple-600" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">Active Ministries</p>
-            <p className="text-2xl font-bold text-gray-900">{ministries.length}</p>
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center">
-          <div className="p-3 rounded-full bg-slate-50 mr-4">
-            <Users className="h-8 w-8 text-slate-600" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">Projects completed</p>
-            <p className="text-2xl font-bold text-gray-900">{analytics.performance?.reduce((n, m) => n + m.completed, 0) ?? '-'}</p>
-          </div>
-        </div>
+        {!performanceView && <label className="ga-search"><Search size={17}/>
+          <input type="search" aria-label="Search ministries and administrators" placeholder="Search ministries or admins" value={query} onChange={e => setQuery(e.target.value)}/>
+        </label>}
       </div>
-
-      <Performance rows={analytics.performance}/>
-      <div>
-        {/* Existing Ministries List */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-lg font-bold text-gray-900">Manage Ministries</h2>
-                <Users className="h-5 w-5 text-gray-400" />
-            </div>
-
-            <div className="filters mb-4">
-              <input type="search" aria-label="Search ministries and administrators" placeholder="Search ministries and administrators" value={query} onChange={e => setQuery(e.target.value)}/>
-            </div>
-            {query && !filteredMinistries.length && <p>No matching ministries.</p>}
-            {actionError && <div className="bg-red-50 text-red-700 p-3 rounded mb-4">{actionError}</div>}
-            {actionSuccess && <div className="bg-green-50 text-green-700 p-3 rounded mb-4">{actionSuccess}</div>}
-
-            <div className="overflow-y-auto max-h-80 pr-2 space-y-3">
+      {performanceView ? <Performance rows={analytics.performance}/> :
+        <section className="panel ga-directory" aria-label="Manage ministries">
+          <div className="ga-row ga-columns" aria-hidden="true">
+            <span>Ministry</span><span>Administrator</span><span>Allocated budget</span><span>Actions</span>
+          </div>
+          {query && !filteredMinistries.length && <p className="p-6 text-center">No matching ministries.</p>}
                 {filteredMinistries.map(ministry => {
                     const isEditing = editingMinistryId === ministry._id;
                     return (
-                        <div key={ministry._id} className="p-4 border border-gray-100 rounded-lg hover:bg-gray-50 transition">
+                        <div key={ministry._id} className="ga-entry">
                             {isEditing ? (
-                                <div className="space-y-3">
+                                <div className="space-y-3 p-5">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
                                             <label className="block text-xs font-medium text-gray-500">Name</label>
@@ -422,20 +373,16 @@ const GovAdminDashboard = () => {
                                     </div>
                                 </div>
                             ) : (
-                                <>
-                                    <div className="flex justify-between items-start">
-                                        <div>
-                                            <h3 className="font-bold text-gray-900">{ministry.name}</h3>
-                                            <p className="text-sm text-gray-500 mt-1 truncate" title={ministry.description}>{ministry.description}</p>
-                                            <div className="mt-2 text-xs text-blue-600 font-medium flex items-center">
-                                                <Users className="h-3 w-3 mr-1" />
-                                                Admin: {ministry.adminId ? ministry.adminId.email : <span className="text-red-500">Unassigned</span>}
-                                            </div>
-                                            <div className="mt-1 text-xs text-gray-500">
-                                                Budget: ₹{(ministry.totalBudget || 0).toLocaleString()}
-                                            </div>
-                                        </div>
-                                        <div className="flex gap-2">
+                                <div className="ga-row">
+                                  <div className="ga-name">
+                                    <span><Building2 size={19}/></span>
+                                    <div><h3>{ministry.name}</h3><p title={ministry.description}>{ministry.description}</p></div>
+                                  </div>
+                                  <div className="ga-owner">
+                                    {ministry.adminId ? <><strong>{ministry.adminId.name}</strong><p title={ministry.adminId.email}>{ministry.adminId.email}</p></> : <span>Unassigned</span>}
+                                  </div>
+                                  <div className="ga-money"><small>Allocated budget</small>₹{(ministry.totalBudget || 0).toLocaleString('en-IN')}</div>
+                                  <div className="ga-actions">
                                             <button
                                                 type="button"
                                                 onClick={() => openMinistryRecords(ministry)}
@@ -462,18 +409,12 @@ const GovAdminDashboard = () => {
                                             </button>
                                         </div>
                                     </div>
-                                </>
                             )}
                         </div>
                     );
                 })}
-                {ministries.length === 0 && (
-                     <div className="text-center py-10 text-gray-500 italic">No ministries found.</div>
-                )}
-            </div>
-        </div>
-      </div>
-
+          {!ministries.length && !query && <p className="p-8 text-center text-slate-500">Add your first ministry to begin managing records.</p>}
+        </section>}
       {ministryModalOpen && selectedMinistry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-white rounded-xl w-full max-w-3xl shadow-xl overflow-hidden">
