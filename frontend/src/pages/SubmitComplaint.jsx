@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import PhotoButton from '../components/PhotoButton';
-import { Send, AlertCircle } from 'lucide-react';
+import { Send, AlertCircle, LocateFixed, MapPin, LoaderCircle } from 'lucide-react';
 
 const SubmitComplaint = () => {
   const [ministries, setMinistries] = useState([]);
@@ -17,7 +17,45 @@ const SubmitComplaint = () => {
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [locating, setLocating] = useState(true);
+  const [locationHint, setLocationHint] = useState('');
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!locating) return;
+    let active = true;
+    const finish = (message, location) => {
+      if (!active) return;
+      active = false;
+      if (location) setFormData(previous => ({ ...previous, location }));
+      setLocationHint(message);
+      setLocating(false);
+    };
+    const unavailable = 'Location unavailable. Enter a place manually or try again.';
+    // The browser's own timeout may exclude time waiting for permission.
+    const deadline = setTimeout(() => finish(unavailable), 15000);
+    const start = setTimeout(() => {
+      if (!navigator.geolocation) {
+        finish('This browser cannot detect your location. Enter a place manually.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          const point = [coords.latitude, coords.longitude].map(n => n.toFixed(5)).join(', ');
+          finish(`Estimated accuracy: ${Math.ceil(coords.accuracy)} m. Edit or clear this location before submitting if needed.`, point);
+        },
+        error => finish(error.code === 1
+          ? 'Location access is blocked. Enter a place manually or allow location in your browser settings.'
+          : unavailable),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+      );
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(start);
+      clearTimeout(deadline);
+    };
+  }, [locating]);
 
   useEffect(() => {
     const fetchMinistries = async () => {
@@ -34,11 +72,17 @@ const SubmitComplaint = () => {
   }, []);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    if (name === 'location') {
+      setLocating(false);
+      setLocationHint('');
+    }
+    setFormData(previous => ({ ...previous, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (locating) return;
     setLoading(true);
     setError('');
 
@@ -115,8 +159,7 @@ const SubmitComplaint = () => {
             </select>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <div>
+          <div>
               <label htmlFor="projectType" className="block text-sm font-medium text-gray-700 mb-1">Type of Project</label>
               <select
                 id="projectType" name="projectType"
@@ -131,19 +174,30 @@ const SubmitComplaint = () => {
                 <option value="Sanitation">Sanitation</option>
                 <option value="Other">Other</option>
               </select>
-            </div>
+          </div>
 
-            <div>
-              <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-1">Location</label>
-              <input
-                type="text"
-                id="location" name="location"
-                value={formData.location}
-                onChange={handleChange}
-                className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm transition"
-                placeholder="City, District, etc."
-              />
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <label htmlFor="location" className="text-sm font-semibold text-gray-700">Location (optional)</label>
+              <button type="button" disabled={loading} onClick={() => {
+                setLocationHint('');
+                setLocating(!locating);
+              }} className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-primary hover:bg-blue-100">
+                {locating ? <><LoaderCircle size={16} className="animate-spin"/>Cancel detection</>
+                  : <><LocateFixed size={16}/>Use my location</>}
+              </button>
             </div>
+            <div className="relative">
+              <MapPin size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true"/>
+              <input type="text" id="location" name="location" value={formData.location} onChange={handleChange}
+                aria-describedby="location-hint"
+                className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:border-primary sm:text-sm"
+                placeholder="Address, area or landmark"/>
+            </div>
+            <p id="location-hint" role="status" className="mt-2 text-xs leading-5 text-slate-600">
+              {locating ? 'Finding your location… You can type the issue location instead.'
+                : locationHint || 'Enter where the issue occurred. Leave blank to submit without a location.'}
+            </p>
           </div>
 
           <div>
@@ -222,14 +276,14 @@ hover:file:bg-[#1f3575] transition"
           <div className="pt-4">
             <button
   type="submit"
-  disabled={uploading || loading || !ministries.length}
+  disabled={uploading || loading || locating || !ministries.length}
   className={`w-full flex justify-center items-center py-3 px-4 rounded-lg shadow-md text-sm font-semibold text-white ${
     loading
       ? 'bg-blue-400 cursor-not-allowed'
       : 'bg-primary hover:bg-[#1f3575] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#2E4897]'
   } transition duration-200`}
 >
-              {uploading ? 'Uploading photo...' : loading ? 'Submitting...' : 'Submit Complaint'}
+              {uploading ? 'Uploading photo...' : loading ? 'Submitting...' : locating ? 'Finding location…' : 'Submit Complaint'}
             </button>
           </div>
         </form>
