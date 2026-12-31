@@ -20,8 +20,14 @@ const complaintSchema = new mongoose.Schema({
     type: new mongoose.Schema({
       priority: { type: String, enum: priorities },
       reason: String,
-      source: { type: String, enum: ['local', 'openai'] },
+      source: { type: String, enum: ['local', 'openai', 'gemini'] },
       review: Boolean,
+      citizenTip: String,
+      routing: {
+        type: new mongoose.Schema({
+          id: mongoose.Schema.Types.ObjectId, name: String, reason: String, source: String,
+        }, { _id: false }),
+      },
     }, { _id: false }),
   },
   resolutionTarget: Date,

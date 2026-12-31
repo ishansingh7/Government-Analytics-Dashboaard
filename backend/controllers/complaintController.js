@@ -15,10 +15,14 @@ function validText(title, description) {
   return typeof title === 'string' && title.trim() && typeof description === 'string' && description.trim();
 }
 
+function directory() {
+  return Ministry.find({}).select('name description').sort({ _id: 1 }).lean();
+}
+
 exports.previewPriority = async (req, res) => {
   const { title, description } = req.body;
   if (!validText(title, description)) return res.status(400).json({ message: 'Enter a title and description first.' });
-  const prediction = await predict({ title, description });
+  const prediction = await predict({ title, description }, await directory());
   res.json({ ...prediction, days: targetDays[prediction.priority] });
 };
 
@@ -76,7 +80,7 @@ exports.analyzeComplaint = async (req, res) => {
   const history = await Complaint.find({
     ministryId: complaint.ministryId, _id: { $ne: complaint._id },
   }).select('title description status createdAt').sort({ createdAt: -1 }).limit(100).lean();
-  res.set('Cache-Control', 'no-store').json(await analyze(complaint, history));
+  res.set('Cache-Control', 'no-store').json(await analyze(complaint, history, await directory()));
 };
 
 // @desc    Get complaint by ID
@@ -113,7 +117,7 @@ exports.createComplaint = async (req, res) => {
         await Attachment.countDocuments({ key: { $in: attachments }, owner: req.user._id }) !== attachments.length)) {
       return res.status(400).json({ message: 'Invalid complaint attachments.' });
     }
-    const prediction = await predict({ title, description });
+    const prediction = await predict({ title, description }, await directory());
     const createdAt = new Date();
     const complaint = await Complaint.create({
       createdAt,

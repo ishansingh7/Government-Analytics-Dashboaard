@@ -32,9 +32,10 @@ export default function ComplaintAnalysis({ id, onOpen }) {
     <div aria-live="polite" className="mt-2 space-y-2">
       {error && <p role="alert">Could not refresh the analysis. Please try again.</p>}
       {!result ? <p>Check impact and find similar reports in this ministry. Your case stays unchanged.</p> : <>
-        <div className="text-xs text-slate-600">{result.engine === 'openai' ? 'OpenAI analysis' : 'Local text matching · OpenAI inactive or unavailable'} · Compared {result.compared} recent reports</div>
+        <div className="text-xs text-slate-600">{result.engine === 'gemini' ? 'Gemini analysis' : 'Local text matching · Gemini inactive or unavailable'} · Compared {result.compared} recent reports</div>
         <p><b>Suggested priority · {result.prediction.priority}</b> {result.analysis}</p>
         {result.prediction.review && <p className="font-semibold">Verify urgency before acting.</p>}
+        {result.routing && <p><b>Suggested ministry</b> · {result.routing.name} — {result.routing.reason}</p>}
         <p><b>Next step</b> · {result.action}</p>
         <div className="border-t border-blue-200 pt-3 font-bold">
           {result.matches.length} similar · {open} open · {result.matches.length - open} resolved

@@ -221,6 +221,7 @@ const GovAdminDashboard = () => {
     setPerformanceView(next);
     if (pinned) requestAnimationFrame(() => switcher.parentElement.scrollIntoView({ block: 'start' }));
   }
+  const superAdmin = user?.role === 'super_admin';
   return (
     <div className="gov-admin">
       <header className="ga-heading">
@@ -315,7 +316,7 @@ const GovAdminDashboard = () => {
         </div>
       )}
 
-      <AdminOverview analytics={analytics} ministries={ministries}/>
+      <AdminOverview analytics={analytics} ministries={ministries} workspaceFirst={superAdmin}>
       <div className="ga-workspace">
         <div className="ga-switcher">
           <div className="ga-tabs" role="group" aria-label="Ministry workspace">
@@ -444,6 +445,7 @@ const GovAdminDashboard = () => {
           {!ministries.length && !query && <p className="p-8 text-center text-slate-500">Add your first ministry to begin managing records.</p>}
         </section>}
       </div>
+      </AdminOverview>
       {ministryModalOpen && selectedMinistry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-white rounded-xl w-full max-w-3xl shadow-xl overflow-hidden">

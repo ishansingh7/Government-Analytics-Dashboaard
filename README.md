@@ -24,17 +24,23 @@
 
 ### Complaint priority and resolution dates
 
-Citizens can select **Check priority** before filing. The server evaluates priority again on submission. Staff can review uncertain cases and override the suggestion.
+Citizens see an automatic estimate one second after they pause typing with both title and description filled in. Edits trigger a new check. Filing does not require waiting for the preview. The server evaluates priority on submission. Staff can review uncertain cases and override the suggestion.
 
 ### Ministry complaint analysis
 
 In the ministry dashboard, select a complaint and click **Analyze complaint**. The panel suggests a priority and next step, counts open and resolved matches, and links to related cases. Analysis is advisory. Staff must save any changes themselves.
 
-Local matching compares words and phrases across up to 100 other recent reports in the same ministry. With OpenAI enabled, the model reviews up to 20 of those candidates ranked by text overlap. Counts cover only the reports compared. Matches may refer to separate incidents.
+Local matching compares words and phrases across up to 100 other recent reports in the same ministry. With Gemini enabled, the model reviews up to 20 of those candidates ranked by text overlap. Counts cover only the reports compared. Matches may refer to separate incidents.
 
-To enable OpenAI, set `OPENAI_API_KEY` and `COMPLAINT_AI_ENABLED=true` in the backend environment and restart the API. On Render, use the API service's Environment settings. The default `COMPLAINT_AI_MODEL` is `gpt-4.1-mini`. Keep keys out of frontend settings and Git.
+### Gemini setup and ministry reviews
 
-Enable this only if external processing of complaint text is permitted. Preview and filing send the title and description. Staff analysis also sends excerpts of candidate reports. The server masks common email and phone patterns and excludes account, location and attachment fields. Free text may still contain identifying details. Requests use `store: false` and may incur API charges.
+Set `GEMINI_API_KEY` in the ignored `backend/.env` file or the API service's Render environment. Set `COMPLAINT_AI_ENABLED=true` and restart the backend. The default `GEMINI_MODEL` is `gemini-3.1-flash-lite`. Set the enable flag to false to disable external AI. Keep credentials out of Git, frontend settings and `.env.example`.
+
+Gemini suggests a ministry from the directory and explains the choice. Citizens can accept the suggestion or choose another ministry. The selected ministry receives the complaint. Analysis never transfers a case.
+
+Choose **Analyze ministry** for an overview or select a project and choose **Analyze project**. The server computes totals across the ministry. Gemini reviews those totals, up to 30 open complaints prioritized by urgency and missed targets, and either the selected project or up to 20 projects prioritizing overspending and holds. Without Gemini the dashboard still shows recorded totals.
+
+Enable Gemini only when external processing is permitted. Automatic previews send draft titles and descriptions before filing along with directory names and responsibilities. Staff reviews can also send complaint excerpts, project titles, descriptions, pending work, progress and budget figures. The server masks common phone and email patterns and omits account, attachment and location fields. Free text may still identify people. API usage may incur charges.
 
 The server reuses successful results for five minutes in memory and limits calls to 30 per minute per process. Missing credentials, invalid responses, timeouts and rate limits trigger local processing. Local High and Critical estimates cannot be downgraded by the model.
 

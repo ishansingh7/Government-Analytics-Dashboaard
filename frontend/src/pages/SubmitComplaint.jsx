@@ -120,6 +120,9 @@ const SubmitComplaint = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 md:p-8 space-y-6">
+          <p className="text-sm text-slate-600">
+            Priority is checked automatically as you type. Your draft title and description may be sent to Google Gemini before submission. Leave out personal details.
+          </p>
           {error && (
             <div className="bg-red-50 border-l-4 border-red-400 p-4 rounded bg-red-50 flex items-start">
                <AlertCircle className="h-5 w-5 text-red-500 mr-2 flex-shrink-0 mt-0.5" />
@@ -141,6 +144,25 @@ const SubmitComplaint = () => {
               placeholder="Brief summary of your issue"
             />
           </div>
+
+          <div>
+            <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
+              Detailed Description <span className="text-red-500">*</span>
+            </label>
+            <textarea
+              id="description" name="description"
+              required
+              rows={5}
+              value={formData.description}
+              onChange={handleChange}
+              className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm transition"
+              placeholder="Please provide as much detail as possible to help us resolve the issue quickly..."
+            />
+          </div>
+
+          <PriorityPreview title={formData.title} description={formData.description} submitting={loading}
+            ministryId={formData.ministryId}
+            onChoose={ministryId => setFormData(previous => ({ ...previous, ministryId }))}/>
 
           <div>
             <label htmlFor="ministryId" className="block text-sm font-medium text-gray-700 mb-1">
@@ -259,22 +281,6 @@ hover:file:bg-[#1f3575] transition"
             )}
           </div>
 
-          <div>
-            <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
-              Detailed Description <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              id="description" name="description"
-              required
-              rows={5}
-              value={formData.description}
-              onChange={handleChange}
-              className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm transition"
-              placeholder="Please provide as much detail as possible to help us resolve the issue quickly..."
-            />
-          </div>
-
-          <PriorityPreview title={formData.title} description={formData.description}/>
           <div className="pt-4">
             <button
   type="submit"

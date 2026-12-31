@@ -5,7 +5,7 @@ import { report, download } from '../utils/report';
 
 const number = value => value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
-export default function AdminOverview({ analytics, ministries }) {
+export default function AdminOverview({ analytics, ministries, children, workspaceFirst }) {
   const [range, setRange] = useState(30);
   const { overall, performance = [], daily = [] } = analytics;
   const { totalComplaints, resolvedComplaints, pendingComplaints, avgResolutionTimeHours } = overall;
@@ -33,6 +33,7 @@ export default function AdminOverview({ analytics, ministries }) {
         <p>{note}</p>
       </article>)}
     </div>
+    {workspaceFirst && children}
     <div className="ga-charts">
       <section className="panel">
         <header>
@@ -76,5 +77,6 @@ export default function AdminOverview({ analytics, ministries }) {
         </div>
       </section>
     </div>
+    {!workspaceFirst && children}
   </>;
 }

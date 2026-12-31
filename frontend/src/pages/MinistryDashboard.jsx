@@ -1,6 +1,7 @@
 import ProjectProgress from '../components/ProjectProgress';
 import React, { useState, useCallback, useEffect, useContext } from 'react';
 import ComplaintDesk from '../components/ComplaintDesk';
+import MinistryReview from '../components/MinistryReview';
 import api from '../utils/api';
 import { format } from 'date-fns';
 import jsPDF from 'jspdf';
@@ -220,6 +221,8 @@ const MinistryDashboard = () => {
           <button aria-pressed={planning} onClick={() => setPlanning(true)}><BriefcaseBusiness size={17}/>Projects &amp; budget</button>
         </div>
       </div>
+      {ministryData && <MinistryReview ministryId={ministryData._id} projects={projects}
+        key={[ministryData._id, ministryData.spentBudget, ...projects.map(p => p.updatedAt), ...complaints.map(c => c.updatedAt)].join('|')}/>}
       <div hidden={planning}>
         <ComplaintDesk complaints={complaints} failed={loadError} refresh={fetchData}
           onSaved={updated => setComplaints(old => old.map(c => c._id === updated._id ? updated : c))}

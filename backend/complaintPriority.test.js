@@ -16,6 +16,7 @@ async function request(handler, body, role = 'citizen') {
 }
 
 test('filing uses the preview prediction and ignores client-supplied priority and dates', async t => {
+  t.mock.method(Ministry, 'find', () => ({ select() { return this; }, sort() { return this; }, lean: async () => [] }));
   t.mock.method(Ministry, 'exists', async () => true);
   t.mock.method(Complaint, 'create', async fields => {
     const record = new Complaint(fields);

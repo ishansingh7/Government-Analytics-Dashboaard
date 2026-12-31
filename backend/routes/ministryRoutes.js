@@ -7,6 +7,8 @@ router.route('/')
   .get(getMinistries)
   .post(protect, authorize('super_admin'), createMinistry);
 
+router.post('/:id/analysis', protect, authorize('ministry_admin', 'gov_admin', 'super_admin'), require('../ministryAI').ministryReview);
+
 router.route('/:id')
   .get(getMinistryById)
   .put(protect, authorize('super_admin'), updateMinistry)
