@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 
+const priorities = ['Low', 'Medium', 'High', 'Critical'];
 const complaintSchema = new mongoose.Schema({
   title: { type: String, default: '' },
   description: { type: String, default: '' },
@@ -12,9 +13,19 @@ const complaintSchema = new mongoose.Schema({
   },
   priority: {
     type: String,
-    enum: ['Low', 'Medium', 'High', 'Critical'],
+    enum: priorities,
     default: 'Medium'
   },
+  prediction: {
+    type: new mongoose.Schema({
+      priority: { type: String, enum: priorities },
+      reason: String,
+      source: { type: String, enum: ['local', 'openai'] },
+      review: Boolean,
+    }, { _id: false }),
+  },
+  resolutionTarget: Date,
+  targetConfirmedAt: Date,
   location: { type: String },
   projectType: { type: String, default: 'General' },
   projectBudget: { type: Number, default: 0 },

@@ -1,7 +1,8 @@
 const express = require('express');
 const multer = require('multer');
 const router = express.Router();
-const { getComplaints, getComplaintById, createComplaint, updateComplaintStatus, uploadAttachment, readAttachment } = require('../controllers/complaintController');
+const { analyzeComplaint } = require('../controllers/complaintController');
+const { getComplaints, getComplaintById, createComplaint, updateComplaintStatus, uploadAttachment, readAttachment, previewPriority } = require('../controllers/complaintController');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
 const upload = multer({ limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 } }).single('file');
@@ -9,6 +10,9 @@ const upload = multer({ limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0
 router.route('/')
   .get(protect, getComplaints)
   .post(protect, authorize('citizen'), createComplaint);
+
+router.post('/preview', protect, authorize('citizen'), previewPriority);
+router.post('/:id/analysis', protect, authorize('ministry_admin', 'gov_admin', 'super_admin'), analyzeComplaint);
 
 router.route('/upload')
   .get(protect, readAttachment)

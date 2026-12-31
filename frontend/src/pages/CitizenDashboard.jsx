@@ -4,6 +4,7 @@ import { FilePenLine, RefreshCw } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import useRecords from '../utils/useRecords';
 import RecordState from '../components/RecordState';
+import ComplaintPriority from '../components/ComplaintPriority';
 
 const colors = {
   Pending: 'bg-amber-50 text-amber-800',
@@ -44,6 +45,7 @@ export default function CitizenDashboard() {
         </div>
         <div className="text-slate-500 text-sm">{c.ministryId?.name} · Filed {new Date(c.createdAt).toLocaleDateString('en-IN')} · Ref. {c._id}</div>
         <p className="text-slate-700 whitespace-pre-line">{c.description}</p>
+        <ComplaintPriority complaint={c}/>
         {c.location && <p>Location · {c.location}</p>}
         {c.status === 'In Progress' && <div>
           <label className="text-sm">Work completed · {c.completionPercentage || 0}%<progress className="block w-full accent-primary mt-1" max="100" value={c.completionPercentage || 0}/></label>

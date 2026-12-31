@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import PhotoButton from '../components/PhotoButton';
+import { PriorityPreview } from '../components/ComplaintPriority';
 import { Send, AlertCircle, LocateFixed, MapPin, LoaderCircle } from 'lucide-react';
 
 const SubmitComplaint = () => {
@@ -273,6 +274,7 @@ hover:file:bg-[#1f3575] transition"
             />
           </div>
 
+          <PriorityPreview title={formData.title} description={formData.description}/>
           <div className="pt-4">
             <button
   type="submit"

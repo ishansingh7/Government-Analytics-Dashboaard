@@ -2,6 +2,25 @@ const Complaint = require('../models/Complaint');
 const Ministry = require('../models/Ministry');
 const Attachment = require('../models/Attachment');
 const { randomUUID } = require('node:crypto');
+const { predict, analyze } = require('../complaintAI');
+const { predictPriority, estimate, confirmedDate, targetDays } = require('../triage');
+
+function withSuggestion(complaint) {
+  if (complaint.prediction || complaint.status === 'Resolved') return complaint;
+  // Older cases retain their assigned priority. No writes or retroactive deadlines on read.
+  return { ...complaint.toJSON(), prediction: predictPriority(complaint.title, complaint.description) };
+}
+
+function validText(title, description) {
+  return typeof title === 'string' && title.trim() && typeof description === 'string' && description.trim();
+}
+
+exports.previewPriority = async (req, res) => {
+  const { title, description } = req.body;
+  if (!validText(title, description)) return res.status(400).json({ message: 'Enter a title and description first.' });
+  const prediction = await predict({ title, description });
+  res.json({ ...prediction, days: targetDays[prediction.priority] });
+};
 
 // @desc    Get all complaints
 // @route   GET /api/complaints
@@ -35,7 +54,7 @@ exports.getComplaints = async (req, res) => {
       .populate('ministryId', 'name')
       .sort({ createdAt: -1 });
       
-    res.json(complaints);
+    res.json(req.user.role === 'citizen' ? complaints : complaints.map(withSuggestion));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -50,6 +69,16 @@ async function complaintScope(user, id) {
   return { _id: id };
 }
 
+exports.analyzeComplaint = async (req, res) => {
+  const complaint = await Complaint.findOne(await complaintScope(req.user, req.params.id))
+    .select('title description ministryId').lean();
+  if (!complaint) return res.status(404).json({ message: 'Complaint not found' });
+  const history = await Complaint.find({
+    ministryId: complaint.ministryId, _id: { $ne: complaint._id },
+  }).select('title description status createdAt').sort({ createdAt: -1 }).limit(100).lean();
+  res.set('Cache-Control', 'no-store').json(await analyze(complaint, history));
+};
+
 // @desc    Get complaint by ID
 // @route   GET /api/complaints/:id
 // @access  Private
@@ -60,7 +89,7 @@ exports.getComplaintById = async (req, res) => {
       .populate('ministryId', 'name');
       
     if (complaint) {
-        res.json(complaint);
+      res.json(req.user.role === 'citizen' ? complaint : withSuggestion(complaint));
     } else {
       res.status(404).json({ message: 'Complaint not found' });
     }
@@ -76,7 +105,7 @@ exports.createComplaint = async (req, res) => {
   const { title, description, ministryId, location, attachments, projectType, projectBudget } = req.body;
 
   try {
-    if (!title?.trim() || !description?.trim() || !await Ministry.exists({ _id: ministryId })) {
+    if (!validText(title, description) || !await Ministry.exists({ _id: ministryId })) {
       return res.status(400).json({ message: 'Enter a title, description and valid ministry.' });
     }
     if (attachments != null && (!Array.isArray(attachments) ||
@@ -84,7 +113,13 @@ exports.createComplaint = async (req, res) => {
         await Attachment.countDocuments({ key: { $in: attachments }, owner: req.user._id }) !== attachments.length)) {
       return res.status(400).json({ message: 'Invalid complaint attachments.' });
     }
+    const prediction = await predict({ title, description });
+    const createdAt = new Date();
     const complaint = await Complaint.create({
+      createdAt,
+      prediction,
+      priority: prediction.priority,
+      resolutionTarget: estimate(prediction.priority, createdAt),
       title,
       description,
       ministryId,
@@ -156,8 +191,22 @@ exports.updateComplaintStatus = async (req, res) => {
         complaint.resolutionRemarks = resolutionRemarks;
       }
 
-      if (priority) {
+      if (priority !== undefined && (typeof priority !== 'string' || !Object.hasOwn(targetDays, priority))) {
+        return res.status(400).json({ message: 'Invalid priority.' });
+      }
+      const priorityChanged = priority && priority !== complaint.priority;
+      if (priorityChanged) {
         complaint.priority = priority;
+      }
+      if (req.body.confirmTarget !== undefined) {
+        const date = confirmedDate(req.body.confirmTarget);
+        if (!date || complaint.status === 'Resolved') {
+          return res.status(400).json({ message: 'Choose today or a future date for an open complaint.' });
+        }
+        complaint.resolutionTarget = date;
+        complaint.targetConfirmedAt = new Date();
+      } else if (complaint.status !== 'Resolved' && priorityChanged && !complaint.targetConfirmedAt) {
+        complaint.resolutionTarget = estimate(priority, complaint.createdAt);
       }
 
       if (completionPercentage !== undefined) {
@@ -192,7 +241,7 @@ exports.updateComplaintStatus = async (req, res) => {
         }
       }
 
-      res.json(updatedComplaint);
+      res.json(withSuggestion(updatedComplaint));
     } else {
       res.status(404).json({ message: 'Complaint not found' });
     }

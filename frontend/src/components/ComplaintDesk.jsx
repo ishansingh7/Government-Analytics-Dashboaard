@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import api from '../utils/api';
 import PhotoButton from './PhotoButton';
+import ComplaintPriority from './ComplaintPriority';
+import ComplaintAnalysis from './ComplaintAnalysis';
 import './ComplaintDesk.css';
 
 const statuses = ['Pending', 'In Progress', 'Resolved'];
@@ -15,6 +17,7 @@ const date = value => format(new Date(value), 'dd MMM yyyy');
 const initial = c => ({
   status: c.status,
   priority: c.priority || 'Medium',
+  confirmTarget: '',
   resolutionRemarks: c.resolutionRemarks || '',
   completionPercentage: c.completionPercentage ?? 0,
   pendingWork: c.pendingWork || ''
@@ -65,6 +68,7 @@ export default function ComplaintDesk({ complaints, failed, refresh, onSaved, ex
     setNotice(null);
     try {
       const changes = { ...draft, resolutionRemarks: draft.resolutionRemarks.trim() };
+      if (!changes.confirmTarget || changes.status === 'Resolved') delete changes.confirmTarget;
       if (changes.status === 'Resolved') {
         changes.completionPercentage = 100;
         changes.pendingWork = '';
@@ -123,6 +127,8 @@ export default function ComplaintDesk({ complaints, failed, refresh, onSaved, ex
             <strong>{c.title || 'Untitled complaint'}<ChevronRight size={17}/></strong>
             <span className="case-meta"><span><UserRound size={14}/>{c.userId?.name || 'Unknown'}</span>
               <span data-priority={c.priority}><Flag size={13}/>{c.priority || 'Medium'}</span></span>
+            {c.status !== 'Resolved' && c.resolutionTarget && new Date(c.resolutionTarget) < new Date() &&
+              <span className="text-xs font-bold text-red-700">Past target</span>}
             {drafts[c._id] && <small>Unsaved changes</small>}
           </button>)}
       </div>
@@ -150,6 +156,15 @@ export default function ComplaintDesk({ complaints, failed, refresh, onSaved, ex
             <span><Tag/>{active.projectType || 'General'}</span>
           </div>
           <p>{active.description || 'No description provided.'}</p>
+          <ComplaintPriority complaint={active} staff/>
+          <ComplaintAnalysis id={active._id} onOpen={id => {
+            const related = complaints.find(c => c._id === id);
+            if (!related) return refresh();
+            setQuery('');
+            setStatus('');
+            setPriority('');
+            selectCase(related);
+          }}/>
           <Attachments urls={active.attachments}/>
           <details>
             <summary>Reference and case details</summary>
@@ -182,6 +197,12 @@ export default function ComplaintDesk({ complaints, failed, refresh, onSaved, ex
                   onChange={e => change({completionPercentage:e.target.value === '' ? '' : Number(e.target.value)})}/>
               </label>}
             </div>
+            {draft.status !== 'Resolved' && <label>Confirm a resolution date
+              <small>Optional · visible to the citizen after saving</small>
+              <input type="date" value={draft.confirmTarget}
+                min={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date())}
+                onChange={e => change({ confirmTarget: e.target.value })}/>
+            </label>}
             {draft.status === 'In Progress' && <label>Remaining work
               <input value={draft.pendingWork} placeholder="Describe the next step for the citizen" onChange={e => change({pendingWork:e.target.value})}/>
             </label>}
