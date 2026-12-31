@@ -31,9 +31,9 @@ The [Blueprint](https://render.com/docs/blueprint-spec) generates JWT_SECRET, se
 ## 3. Deploy the frontend
 
 1. Open [Vercel New Project](https://vercel.com/new), import the same repository, and set Root Directory to frontend. Use Vite with Node 24. The included vercel.json uses npm ci, npm run build and dist, with [SPA rewrites](https://vercel.com/docs/frameworks/frontend/vite) for direct page loads.
-2. Set VITE_API_URL to the actual Render URL followed by /api, for example https://your-service.onrender.com/api. Deploy. This is the only application variable Vercel needs. Rebuild after changing it.
+2. Leave VITE_API_URL unset or set it to `/api` to use the Vercel proxy. The first rule in frontend/vercel.json forwards API requests to https://govanalytics-api.onrender.com/api before the SPA fallback. If deploying a separate instance, change that destination to your own backend before deploying. For direct browser access instead, set VITE_API_URL to the full Render URL ending in /api. Redeploy after changing Vercel variables.
 3. Copy the stable production origin from Vercel Domains, for example https://your-project.vercel.app. In Render > Environment, replace FRONTEND_URL with that origin, without /login or /api. Save and redeploy the API. Only that origin is configured for browser access. Update it again if you use a custom domain.
-4. Refresh /login directly. Choose Super admin and sign in. Create a ministry on an empty database, submit a test complaint as a citizen and verify its photo from the admin dashboard. Check the browser Network tab if requests fail. They should target the Render HTTPS address.
+4. Refresh /login directly. Choose Super admin and sign in. Create a ministry on an empty database, submit a test complaint as a citizen and verify its photo from the admin dashboard. With the proxy, the browser Network tab shows /api requests on the Vercel domain. A 405 on login can indicate that the SPA fallback handled the POST. Check the deployed commit and confirm the Vercel root directory is frontend.
 
 ## 4. Existing photos
 
